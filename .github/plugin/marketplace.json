@@ -1,0 +1,30 @@
+{
+  "name": "aro-plugins",
+  "metadata": {
+    "description": "Native Agent Plugins for the Aro GitHub Copilot ecosystem.",
+    "version": "0.0.0"
+  },
+  "owner": {
+    "name": "UtopikPrompt"
+  },
+  "plugins": [
+    {
+      "name": "aro-agents",
+      "description": "Specialist worker agents for GitHub Copilot.",
+      "version": "0.0.0",
+      "source": {
+        "source": "github",
+        "repo": "UtopikPrompt/aro-agents-for-copilot"
+      }
+    },
+    {
+      "name": "aro-skills",
+      "description": "Reusable workflow skills for GitHub Copilot.",
+      "version": "0.0.0",
+      "source": {
+        "source": "github",
+        "repo": "UtopikPrompt/aro-skills-for-copilot"
+      }
+    }
+  ]
+}
