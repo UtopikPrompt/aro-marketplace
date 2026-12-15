@@ -107,6 +107,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     for (const failure of failures) console.error(failure);
     process.exitCode = 1;
   } else {
-    console.log("Validated Aro plugin marketplace catalog.");
+    console.log("Validated Aro Marketplace catalog.");
   }
 }

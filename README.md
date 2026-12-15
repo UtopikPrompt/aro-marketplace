@@ -1,4 +1,4 @@
-# Aro Plugin Marketplace
+# Aro Marketplace
 
 An Agent Plugin marketplace for GitHub Copilot and VS Code. The catalog at
 [`.github/plugin/marketplace.json`](.github/plugin/marketplace.json) lists
@@ -23,7 +23,7 @@ In VS Code, open the Agent Customizations editor, select **Browse**, configure
 marketplaces, and add:
 
 ```text
-UtopikPrompt/aro-plugin-marketplace
+UtopikPrompt/aro-marketplace
 ```
 
 Alternatively, set the experimental marketplace source:
@@ -31,7 +31,7 @@ Alternatively, set the experimental marketplace source:
 ```json
 {
   "chat.plugins.marketplaces": [
-    "UtopikPrompt/aro-plugin-marketplace"
+    "UtopikPrompt/aro-marketplace"
   ]
 }
 ```

@@ -1,11 +1,11 @@
 {
-  "name": "aro-plugin-marketplace",
-  "description": "Validation tooling for the Aro Copilot Agent Plugin marketplace.",
+  "name": "aro-marketplace",
+  "description": "Validation tooling for the Aro Copilot Agent marketplace.",
   "version": "0.0.0",
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/UtopikPrompt/aro-plugin-marketplace.git"
+    "url": "https://github.com/UtopikPrompt/aro-marketplace.git"
   },
   "scripts": {
     "test": "node --test",
