@@ -7,8 +7,11 @@ import {
   validateMarketplace,
   validateMarketplaceFile,
 } from "../scripts/validate.mjs";
+import { compareSemver, rejectLowerVersion } from "../scripts/sync-marketplace.mjs";
 
 const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
+const packageManifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
+const packageLock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
 
 test("catalog contains the two separate native Aro plugins", () => {
   assert.equal(validateMarketplaceFile().length, 0);
@@ -42,6 +45,31 @@ test("catalog does not classify the management extension as a native plugin", ()
       failure.includes("VS Code extension"),
     ),
   );
+});
+
+test("catalog plugin versions use exact SemVer", () => {
+  const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
+  assert.match(marketplace.metadata.version, semver);
+  for (const plugin of marketplace.plugins) assert.match(plugin.version, semver);
+});
+
+test("tooling package versions are consistent", () => {
+  assert.equal(packageLock.version, packageManifest.version);
+  assert.equal(packageLock.packages[""].version, packageManifest.version);
+});
+
+test("sync rejects lower catalog and plugin versions", () => {
+  assert.equal(compareSemver("1.2.3", "1.2.2"), 1);
+  assert.throws(
+    () => rejectLowerVersion(marketplace, "Marketplace catalog", "1.0.0", "0.9.0"),
+    /downgrade rejected/,
+  );
+  for (const plugin of marketplace.plugins) {
+    assert.throws(
+      () => rejectLowerVersion(marketplace, `${plugin.name} plugin`, "1.0.0", "0.9.0"),
+      /downgrade rejected/,
+    );
+  }
 });
 
 test("README documents the extension compatibility boundary", () => {
