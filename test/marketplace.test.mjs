@@ -77,3 +77,9 @@ test("README documents the extension compatibility boundary", () => {
   assert.match(readme, /Aro Management repository is intentionally \*\*not\*\*/);
   assert.match(readme, /separately as an extension/);
 });
+
+test("manual sync workflow handles null client payload", () => {
+  const workflow = fs.readFileSync(".github/workflows/sync.yml", "utf8");
+  assert.match(workflow, /parsed&&typeof parsed==="object"/);
+  assert.doesNotMatch(workflow, /const p=JSON\.parse\(process\.env\.CLIENT_PAYLOAD\|\|"\\{\\}"\)/);
+});

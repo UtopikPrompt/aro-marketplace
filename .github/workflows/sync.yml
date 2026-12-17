@@ -32,7 +32,7 @@ jobs:
           AGENTS_INPUT: ${{ inputs.agents_version }}
           SKILLS_INPUT: ${{ inputs.skills_version }}
         run: |
-          node -e 'const fs=require("fs");const p=JSON.parse(process.env.CLIENT_PAYLOAD||"{}");const v={};if(process.env.AGENTS_INPUT)v.AGENTS_VERSION=process.env.AGENTS_INPUT;else if(p.agents_version)v.AGENTS_VERSION=p.agents_version;if(process.env.SKILLS_INPUT)v.SKILLS_VERSION=process.env.SKILLS_INPUT;else if(p.skills_version)v.SKILLS_VERSION=p.skills_version;fs.appendFileSync(process.env.GITHUB_ENV,Object.entries(v).map(([k,x])=>`${k}=${x}`).join("\n")+("\n"));'
+          node -e 'const fs=require("fs");const raw=process.env.CLIENT_PAYLOAD||"{}";const parsed=JSON.parse(raw);const p=(parsed&&typeof parsed==="object")?parsed:{};const v={};if(process.env.AGENTS_INPUT)v.AGENTS_VERSION=process.env.AGENTS_INPUT;else if(p.agents_version)v.AGENTS_VERSION=p.agents_version;if(process.env.SKILLS_INPUT)v.SKILLS_VERSION=process.env.SKILLS_INPUT;else if(p.skills_version)v.SKILLS_VERSION=p.skills_version;fs.appendFileSync(process.env.GITHUB_ENV,Object.entries(v).map(([k,x])=>`${k}=${x}`).join("\n")+("\n"));'
       - run: npm run sync
       - run: npm run lint
       - run: npm test
