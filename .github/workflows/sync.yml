@@ -47,6 +47,8 @@ jobs:
       - name: Open or update reviewed marketplace PR
         uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ github.token }}
+          base: main
           branch: automation/marketplace-sync
           delete-branch: true
           title: "chore: sync marketplace plugin versions"
