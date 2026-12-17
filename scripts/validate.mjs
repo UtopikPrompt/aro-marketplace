@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export const marketplacePath = ".github/plugin/marketplace.json";
+const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 const expectedPlugins = new Map([
   ["aro-agents", "UtopikPrompt/aro-agents-for-copilot"],
@@ -26,6 +27,9 @@ export function validateMarketplace(marketplace) {
   if (typeof marketplace.owner?.name !== "string" || marketplace.owner.name.trim() === "") {
     failures.push("Marketplace owner.name is required.");
   }
+  if (!semverPattern.test(marketplace.metadata?.version ?? "")) {
+    failures.push("Marketplace metadata.version must be exact SemVer.");
+  }
   if (!Array.isArray(marketplace.plugins) || marketplace.plugins.length === 0) {
     failures.push("Marketplace plugins must be a non-empty array.");
     return failures;
@@ -42,6 +46,9 @@ export function validateMarketplace(marketplace) {
     }
     if (!pluginNamePattern.test(plugin.name ?? "")) {
       failures.push(`${label} has an invalid name.`);
+    }
+    if (!semverPattern.test(plugin.version ?? "")) {
+      failures.push(`${label} has an invalid SemVer version.`);
     }
     if (seenNames.has(plugin.name)) {
       failures.push(`Duplicate plugin name: ${plugin.name}.`);
