@@ -50,12 +50,15 @@ async function fetchPluginVersion(name, repository, explicitVersion) {
     if (!semverPattern.test(explicitVersion)) throw new Error(`${name} version is not exact SemVer: ${explicitVersion}`);
     return explicitVersion;
   }
-  const url = `https://raw.githubusercontent.com/UtopikPrompt/${repository}/main/plugin.json`;
+  const url = `https://api.github.com/repos/UtopikPrompt/${repository}/releases/latest`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Unable to fetch ${url}: ${response.status}`);
-  const manifest = await response.json();
-  if (!semverPattern.test(manifest.version ?? "")) throw new Error(`${name} plugin manifest has invalid SemVer.`);
-  return manifest.version;
+  const release = await response.json();
+  const tag = release.tag_name ?? "";
+  if (!/^v/.test(tag) || !semverPattern.test(tag.slice(1))) {
+    throw new Error(`${name} latest release has an invalid tag: ${tag}`);
+  }
+  return tag.slice(1);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

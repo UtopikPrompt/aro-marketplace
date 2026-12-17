@@ -1,0 +1,27 @@
+name: Validate marketplace catalog GitHub Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify catalog release tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${RELEASE_TAG#v}"
+          node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync(".github/plugin/marketplace.json","utf8"));const version=process.argv[1];if(c.metadata.version!==version)throw new Error(`Catalog version ${c.metadata.version} does not match release ${version}`);' "$version"
+      - run: npm run lint
+      - run: npm test
