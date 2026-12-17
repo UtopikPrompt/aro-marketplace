@@ -60,16 +60,19 @@ test("tooling package versions are consistent", () => {
 
 test("sync rejects lower catalog and plugin versions", () => {
   assert.equal(compareSemver("1.2.3", "1.2.2"), 1);
-  assert.throws(
-    () => rejectLowerVersion(marketplace, "Marketplace catalog", "1.0.0", "0.9.0"),
-    /downgrade rejected/,
-  );
   for (const plugin of marketplace.plugins) {
     assert.throws(
       () => rejectLowerVersion(marketplace, `${plugin.name} plugin`, "1.0.0", "0.9.0"),
       /downgrade rejected/,
     );
   }
+});
+
+test("plugin versions are independent from catalog version", () => {
+  assert.doesNotThrow(() =>
+    rejectLowerVersion(marketplace, "aro-skills plugin", "0.0.4", "0.0.5"),
+  );
+  assert.ok(compareSemver("0.0.7", "0.0.5") > 0);
 });
 
 test("README documents the extension compatibility boundary", () => {

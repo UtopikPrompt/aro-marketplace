@@ -74,8 +74,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   );
 
   const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
-  rejectLowerVersion(marketplace, "Marketplace catalog", marketplace.metadata.version, agentsVersion);
-  rejectLowerVersion(marketplace, "Marketplace catalog", marketplace.metadata.version, skillsVersion);
   for (const [name, version] of [["aro-agents", agentsVersion], ["aro-skills", skillsVersion]]) {
     const plugin = marketplace.plugins.find((entry) => entry.name === name);
     if (!plugin) throw new Error(`Marketplace is missing ${name}.`);
