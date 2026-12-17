@@ -1,7 +1,7 @@
 {
   "name": "aro-marketplace",
   "description": "Validation tooling for the Aro Copilot Agent marketplace.",
-  "version": "0.0.0",
+  "version": "0.0.7",
   "private": true,
   "repository": {
     "type": "git",
