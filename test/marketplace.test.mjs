@@ -67,7 +67,7 @@ test("catalog and plugin versions reject downgrades", () => {
   const correction = structuredClone(marketplace);
   assert.throws(
     () => setCatalogVersion(correction, "0.0.8"),
-    /catalog downgrade rejected: 0\.0\.10 -> 0\.0\.8/,
+    /catalog downgrade rejected: 0\.0\.11 -> 0\.0\.8/,
   );
   assert.throws(() => setCatalogVersion(correction, "invalid"), /exact SemVer/);
   for (const plugin of marketplace.plugins) {
