@@ -3,7 +3,7 @@
   "displayName": "Aro's Marketplace",
   "metadata": {
     "description": "Native Agent Plugins for the Aro GitHub Copilot ecosystem.",
-    "version": "0.0.12"
+    "version": "0.0.13"
   },
   "owner": {
     "name": "UtopikPrompt"
