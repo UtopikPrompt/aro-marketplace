@@ -62,7 +62,7 @@ jobs:
             const next = `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
             fs.appendFileSync(process.env.GITHUB_ENV, `CATALOG_VERSION=${next}\nVERSION_WAS_SET=false\n`);
             console.log(`Catalog patch-bump: ${marketplace.metadata.version} -> ${next}`);
-            NODE
+          NODE
           fi
           if [ -n "$AGENTS_INPUT" ]; then
             echo "AGENTS_VERSION=${AGENTS_INPUT}" >> $GITHUB_ENV
@@ -73,8 +73,6 @@ jobs:
           echo "TARGET_BRANCH=${BRANCH_INPUT:-main}" >> $GITHUB_ENV
 
       - name: Check for existing tag
-        env:
-          CATALOG_VERSION: ${{ inputs.catalog_version }}
         run: |
           if [[ ! "$CATALOG_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
             echo "Catalog version is not valid exact SemVer: $CATALOG_VERSION" >&2

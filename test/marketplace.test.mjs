@@ -99,3 +99,73 @@ test("release workflow is manually triggered and creates an exact release", () =
   assert.match(workflow, /Number\(match\[3\]\)\s*\+\s*1/);
   assert.match(workflow, /Create GitHub Release/);
 });
+
+test("explicit catalog input overrides resolved or auto catalog version", () => {
+  const workflow = fs.readFileSync(".github/workflows/release.yml", "utf8");
+  const resolveInput = workflow.match(
+    /- name: Resolve inputs[\s\S]*?(?=\n      - name:)/,
+  )?.[0];
+  const checkTag = workflow.match(
+    /- name: Check for existing tag[\s\S]*?(?=\n      - name:)/,
+  )?.[0];
+
+  assert.ok(resolveInput);
+  assert.match(resolveInput, /if \[ -n "\$CATALOG_INPUT" \]/);
+  const explicitBranch = resolveInput.match(
+    /if \[ -n "\$CATALOG_INPUT" \]; then([\s\S]*?)\n\s*else\n/,
+  )?.[1];
+  assert.ok(explicitBranch);
+  assert.match(
+    explicitBranch,
+    /echo "CATALOG_VERSION=\$\{CATALOG_INPUT\}" >> \$GITHUB_ENV/,
+  );
+  assert.match(explicitBranch, /echo "VERSION_WAS_SET=true" >> \$GITHUB_ENV/);
+  assert.doesNotMatch(explicitBranch, /CATALOG_VERSION=\$\{next\}|VERSION_WAS_SET=false/);
+
+  assert.ok(checkTag);
+  assert.doesNotMatch(
+    checkTag,
+    /CATALOG_VERSION:\s+\$\{\{\s*inputs\.catalog_version\s*\}\}/,
+  );
+});
+
+test("omitted catalog input preserves the resolved auto catalog version", () => {
+  const workflow = fs.readFileSync(".github/workflows/release.yml", "utf8");
+  const resolveInput = workflow.match(
+    /- name: Resolve inputs[\s\S]*?(?=\n      - name:)/,
+  )?.[0];
+
+  assert.ok(resolveInput);
+  assert.match(resolveInput, /if \[ -n "\$CATALOG_INPUT" \]; then[\s\S]*?\n\s*else\n/);
+  const autoBranch = resolveInput.match(
+    /\n\s*else\n([\s\S]*?)\n\s*fi\n\s*if \[ -n "\$AGENTS_INPUT" \]/,
+  )?.[1];
+  assert.ok(autoBranch);
+  assert.doesNotMatch(autoBranch, /\$CATALOG_INPUT/);
+  assert.match(
+    autoBranch,
+    /const next = `\$\{match\[1\]\}\.\$\{match\[2\]\}\.\$\{Number\(match\[3\]\)\s*\+\s*1\}`;/,
+  );
+  assert.match(
+    autoBranch,
+    /fs\.appendFileSync\(process\.env\.GITHUB_ENV, `CATALOG_VERSION=\$\{next\}\\nVERSION_WAS_SET=false\\n`\)/,
+  );
+});
+
+test("release workflow heredoc delimiter is valid and paired", () => {
+  const workflow = fs.readFileSync(".github/workflows/release.yml", "utf8");
+  const opener = workflow.match(
+    /^[ \t]*[A-Za-z_][A-Za-z0-9_-]*\s+-\s*<<'([A-Za-z_][A-Za-z0-9_]*)'\s*$/m,
+  );
+
+  assert.ok(opener);
+  const delimiter = opener[1];
+  const escapedDelimiter = delimiter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const openingIndex = opener.index;
+  const closingMatches = [...workflow.matchAll(
+    new RegExp(`^[ \\t]*${escapedDelimiter}[ \\t]*$`, "gm"),
+  )];
+
+  assert.equal(closingMatches.length, 1);
+  assert.ok(closingMatches[0].index > openingIndex);
+});
