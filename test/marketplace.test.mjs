@@ -7,7 +7,11 @@ import {
   validateMarketplace,
   validateMarketplaceFile,
 } from "../scripts/validate.mjs";
-import { compareSemver, rejectLowerVersion } from "../scripts/sync-marketplace.mjs";
+import {
+  compareSemver,
+  rejectLowerVersion,
+  setCatalogVersion,
+} from "../scripts/sync-marketplace.mjs";
 
 const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
 const packageManifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
@@ -58,8 +62,14 @@ test("tooling package versions are consistent", () => {
   assert.equal(packageLock.packages[""].version, packageManifest.version);
 });
 
-test("sync rejects lower catalog and plugin versions", () => {
+test("catalog and plugin versions reject downgrades", () => {
   assert.equal(compareSemver("1.2.3", "1.2.2"), 1);
+  const correction = structuredClone(marketplace);
+  assert.throws(
+    () => setCatalogVersion(correction, "0.0.8"),
+    /catalog downgrade rejected: 0\.0\.10 -> 0\.0\.8/,
+  );
+  assert.throws(() => setCatalogVersion(correction, "invalid"), /exact SemVer/);
   for (const plugin of marketplace.plugins) {
     assert.throws(
       () => rejectLowerVersion(marketplace, `${plugin.name} plugin`, "1.0.0", "0.9.0"),
@@ -85,5 +95,7 @@ test("release workflow is manually triggered and creates an exact release", () =
   const workflow = fs.readFileSync(".github/workflows/release.yml", "utf8");
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /catalog_version:/);
+  assert.match(workflow, /required:\s*false/);
+  assert.match(workflow, /Number\(match\[3\]\)\s*\+\s*1/);
   assert.match(workflow, /Create GitHub Release/);
 });

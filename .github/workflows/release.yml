@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       catalog_version:
-        description: Catalog SemVer (required, no v prefix)
-        required: true
+        description: Catalog SemVer (optional; patch-bumps when omitted)
+        required: false
         type: string
       agents_version:
         description: aro-agents plugin SemVer (optional, no v prefix)
@@ -50,7 +50,20 @@ jobs:
           SKILLS_INPUT: ${{ inputs.skills_version }}
           BRANCH_INPUT: ${{ inputs.branch }}
         run: |
-          echo "CATALOG_VERSION=${CATALOG_INPUT}" >> $GITHUB_ENV
+          if [ -n "$CATALOG_INPUT" ]; then
+            echo "CATALOG_VERSION=${CATALOG_INPUT}" >> $GITHUB_ENV
+            echo "VERSION_WAS_SET=true" >> $GITHUB_ENV
+          else
+            node - <<'NODE'
+            const fs = require("fs");
+            const marketplace = JSON.parse(fs.readFileSync(".github/plugin/marketplace.json", "utf8"));
+            const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.exec(marketplace.metadata.version);
+            if (!match) throw new Error(`Cannot patch-bump invalid catalog version: ${marketplace.metadata.version}`);
+            const next = `${match[1]}.${match[2]}.${Number(match[3]) + 1}`;
+            fs.appendFileSync(process.env.GITHUB_ENV, `CATALOG_VERSION=${next}\nVERSION_WAS_SET=false\n`);
+            console.log(`Catalog patch-bump: ${marketplace.metadata.version} -> ${next}`);
+            NODE
+          fi
           if [ -n "$AGENTS_INPUT" ]; then
             echo "AGENTS_VERSION=${AGENTS_INPUT}" >> $GITHUB_ENV
           fi

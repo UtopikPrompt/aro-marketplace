@@ -40,6 +40,20 @@ export function rejectLowerVersion(marketplace, label, currentVersion, nextVersi
   }
 }
 
+export function setCatalogVersion(marketplace, catalogVersion) {
+  if (!semverPattern.test(catalogVersion)) {
+    throw new Error(`catalog_version is not exact SemVer: ${catalogVersion}`);
+  }
+  rejectLowerVersion(
+    marketplace,
+    "catalog",
+    marketplace.metadata.version,
+    catalogVersion,
+  );
+  marketplace.metadata.version = catalogVersion;
+  return marketplace;
+}
+
 function readArg(name) {
   const index = process.argv.indexOf(`--${name}`);
   return index >= 0 ? process.argv[index + 1] : undefined;
@@ -116,16 +130,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
 
   if (catalogVersion) {
-    if (!semverPattern.test(catalogVersion)) {
-      throw new Error(`catalog_version is not exact SemVer: ${catalogVersion}`);
-    }
-    rejectLowerVersion(
-      marketplace,
-      "catalog",
-      marketplace.metadata.version,
-      catalogVersion,
-    );
-    marketplace.metadata.version = catalogVersion;
+    setCatalogVersion(marketplace, catalogVersion);
   } else {
     const derivedCatalogVersion = compareSemver(marketplace.metadata.version, agentsVersion) >= 0
       ? marketplace.metadata.version
