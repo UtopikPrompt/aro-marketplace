@@ -65,9 +65,18 @@ test("tooling package versions are consistent", () => {
 test("catalog and plugin versions reject downgrades", () => {
   assert.equal(compareSemver("1.2.3", "1.2.2"), 1);
   const correction = structuredClone(marketplace);
+  const currentCatalogVersion = correction.metadata.version;
+  const downgradeVersion = "0.0.0";
+  assert.ok(compareSemver(currentCatalogVersion, downgradeVersion) > 0);
   assert.throws(
-    () => setCatalogVersion(correction, "0.0.8"),
-    /catalog downgrade rejected: 0\.0\.11 -> 0\.0\.8/,
+    () => setCatalogVersion(correction, downgradeVersion),
+    (error) => {
+      assert.equal(
+        error.message,
+        `catalog downgrade rejected: ${currentCatalogVersion} -> ${downgradeVersion}`,
+      );
+      return true;
+    },
   );
   assert.throws(() => setCatalogVersion(correction, "invalid"), /exact SemVer/);
   for (const plugin of marketplace.plugins) {
