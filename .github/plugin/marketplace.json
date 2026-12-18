@@ -1,5 +1,5 @@
 {
-  "name": "aro-plugins",
+  "name": "Aro's Marketplace",
   "metadata": {
     "description": "Native Agent Plugins for the Aro GitHub Copilot ecosystem.",
     "version": "0.0.10"
