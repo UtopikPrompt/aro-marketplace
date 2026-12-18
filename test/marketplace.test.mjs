@@ -81,8 +81,9 @@ test("README documents the extension compatibility boundary", () => {
   assert.match(readme, /separately as an extension/);
 });
 
-test("manual sync workflow handles null client payload", () => {
-  const workflow = fs.readFileSync(".github/workflows/sync.yml", "utf8");
-  assert.match(workflow, /parsed&&typeof parsed==="object"/);
-  assert.doesNotMatch(workflow, /const p=JSON\.parse\(process\.env\.CLIENT_PAYLOAD\|\|"\\{\\}"\)/);
+test("release workflow is manually triggered and creates an exact release", () => {
+  const workflow = fs.readFileSync(".github/workflows/release.yml", "utf8");
+  assert.match(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /catalog_version:/);
+  assert.match(workflow, /Create GitHub Release/);
 });
