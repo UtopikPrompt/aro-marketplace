@@ -1,0 +1,127 @@
+name: Release marketplace catalog
+
+on:
+  workflow_dispatch:
+    inputs:
+      catalog_version:
+        description: Catalog SemVer (required, no v prefix)
+        required: true
+        type: string
+      agents_version:
+        description: aro-agents plugin SemVer (optional, no v prefix)
+        required: false
+        type: string
+      skills_version:
+        description: aro-skills plugin SemVer (optional, no v prefix)
+        required: false
+        type: string
+      branch:
+        description: Target branch
+        required: false
+        type: string
+        default: main
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Resolve inputs
+        env:
+          CATALOG_INPUT: ${{ inputs.catalog_version }}
+          AGENTS_INPUT: ${{ inputs.agents_version }}
+          SKILLS_INPUT: ${{ inputs.skills_version }}
+          BRANCH_INPUT: ${{ inputs.branch }}
+        run: |
+          echo "CATALOG_VERSION=${CATALOG_INPUT}" >> $GITHUB_ENV
+          if [ -n "$AGENTS_INPUT" ]; then
+            echo "AGENTS_VERSION=${AGENTS_INPUT}" >> $GITHUB_ENV
+          fi
+          if [ -n "$SKILLS_INPUT" ]; then
+            echo "SKILLS_VERSION=${SKILLS_INPUT}" >> $GITHUB_ENV
+          fi
+          echo "TARGET_BRANCH=${BRANCH_INPUT:-main}" >> $GITHUB_ENV
+
+      - name: Check for existing tag
+        env:
+          CATALOG_VERSION: ${{ inputs.catalog_version }}
+        run: |
+          if [[ ! "$CATALOG_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo "Catalog version is not valid exact SemVer: $CATALOG_VERSION" >&2
+            exit 1
+          fi
+          if git rev-parse "v${CATALOG_VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${CATALOG_VERSION} already exists." >&2
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "v${CATALOG_VERSION}" >/dev/null 2>&1; then
+            echo "Remote tag v${CATALOG_VERSION} already exists." >&2
+            exit 1
+          fi
+
+      - name: Sync marketplace and update versions
+        run: npm run sync
+
+      - name: Validate lint and tests
+        run: |
+          npm run lint
+          npm test
+
+      - name: Restrict mutations to allowed files
+        run: |
+          changed_files=$(git diff --name-only)
+          allowed_files=(".github/plugin/marketplace.json" "package.json" "package-lock.json")
+          for file in $changed_files; do
+            allowed=false
+            for pattern in "${allowed_files[@]}"; do
+              if [[ "$file" == "$pattern" ]]; then
+                allowed=true
+                break
+              fi
+            done
+            if [ "$allowed" = false ]; then
+              echo "Unexpected file changed: $file" >&2
+              exit 1
+            fi
+          done
+
+      - name: Commit changes
+        run: |
+          git add .github/plugin/marketplace.json package.json package-lock.json
+          git diff --cached --quiet && exit 1
+          git commit -m "chore: release marketplace catalog v${CATALOG_VERSION}"
+
+      - name: Push changes to branch
+        run: git push origin "HEAD:${TARGET_BRANCH}"
+
+      - name: Create and push tag
+        run: |
+          git tag "v${CATALOG_VERSION}"
+          git push origin "refs/tags/v${CATALOG_VERSION}:refs/tags/v${CATALOG_VERSION}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${CATALOG_VERSION}" \
+            --target "${TARGET_BRANCH}" \
+            --title "v${CATALOG_VERSION}" \
+            --generate-notes \
+            --latest

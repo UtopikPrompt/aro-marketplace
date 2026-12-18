@@ -61,7 +61,47 @@ async function fetchPluginVersion(name, repository, explicitVersion) {
   return tag.slice(1);
 }
 
+async function updatePackageVersions(catalogVersion) {
+  const packagePath = "package.json";
+  const lockPath = "package-lock.json";
+
+  if (!fs.existsSync(packagePath)) {
+    console.log("Skipping package.json update: file not found.");
+    return;
+  }
+
+  const pkg = JSON.parse(fs.readFileSync(packagePath, "utf8"));
+  if (pkg.version !== catalogVersion) {
+    rejectLowerVersion(
+      { metadata: { version: pkg.version } },
+      "package.json",
+      pkg.version,
+      catalogVersion,
+    );
+    pkg.version = catalogVersion;
+    fs.writeFileSync(packagePath, `${JSON.stringify(pkg, null, 2)}\n`);
+    console.log(`Updated package.json version to ${catalogVersion}.`);
+  }
+
+  if (fs.existsSync(lockPath)) {
+    const lock = JSON.parse(fs.readFileSync(lockPath, "utf8"));
+    if (lock.packages[""].version !== catalogVersion) {
+      rejectLowerVersion(
+        { metadata: { version: lock.packages[""].version } },
+        "package-lock.json",
+        lock.packages[""].version,
+        catalogVersion,
+      );
+      lock.packages[""].version = catalogVersion;
+      lock.version = catalogVersion;
+      fs.writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
+      console.log(`Updated package-lock.json version to ${catalogVersion}.`);
+    }
+  }
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const catalogVersion = process.env.CATALOG_VERSION || readArg("catalog-version");
   const agentsVersion = await fetchPluginVersion(
     "aro-agents",
     "aro-agents-for-copilot",
@@ -74,6 +114,27 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   );
 
   const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
+
+  if (catalogVersion) {
+    if (!semverPattern.test(catalogVersion)) {
+      throw new Error(`catalog_version is not exact SemVer: ${catalogVersion}`);
+    }
+    rejectLowerVersion(
+      marketplace,
+      "catalog",
+      marketplace.metadata.version,
+      catalogVersion,
+    );
+    marketplace.metadata.version = catalogVersion;
+  } else {
+    const derivedCatalogVersion = compareSemver(marketplace.metadata.version, agentsVersion) >= 0
+      ? marketplace.metadata.version
+      : agentsVersion;
+    marketplace.metadata.version = compareSemver(derivedCatalogVersion, skillsVersion) >= 0
+      ? derivedCatalogVersion
+      : skillsVersion;
+  }
+
   for (const [name, version] of [["aro-agents", agentsVersion], ["aro-skills", skillsVersion]]) {
     const plugin = marketplace.plugins.find((entry) => entry.name === name);
     if (!plugin) throw new Error(`Marketplace is missing ${name}.`);
@@ -81,13 +142,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     plugin.version = version;
   }
 
-  const catalogVersion = compareSemver(marketplace.metadata.version, agentsVersion) >= 0
-    ? marketplace.metadata.version
-    : agentsVersion;
-  marketplace.metadata.version = compareSemver(catalogVersion, skillsVersion) >= 0
-    ? catalogVersion
-    : skillsVersion;
-
   fs.writeFileSync(marketplacePath, `${JSON.stringify(marketplace, null, 2)}\n`);
-  console.log(`Synced aro-agents ${agentsVersion}; aro-skills ${skillsVersion}.`);
+  console.log(`Synced marketplace: aro-agents ${agentsVersion}; aro-skills ${skillsVersion}; catalog ${marketplace.metadata.version}.`);
+
+  if (catalogVersion) {
+    await updatePackageVersions(catalogVersion);
+  }
 }

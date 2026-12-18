@@ -18,8 +18,8 @@ export function validateMarketplace(marketplace) {
   if (!marketplace || typeof marketplace !== "object" || Array.isArray(marketplace)) {
     return ["Marketplace must be a JSON object."];
   }
-  if (!pluginNamePattern.test(marketplace.name ?? "")) {
-    failures.push("Marketplace name must satisfy plugin identifier constraints.");
+  if (typeof marketplace.name !== "string" || marketplace.name.trim() === "") {
+    failures.push("Marketplace name is required.");
   }
   if (typeof marketplace.metadata?.description !== "string" || marketplace.metadata.description.trim() === "") {
     failures.push("Marketplace metadata.description is required.");
