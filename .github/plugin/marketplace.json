@@ -3,7 +3,7 @@
   "displayName": "Aro's Marketplace",
   "metadata": {
     "description": "Native Agent Plugins for the Aro GitHub Copilot ecosystem.",
-    "version": "0.1.1"
+    "version": "0.1.2"
   },
   "owner": {
     "name": "UtopikPrompt"
@@ -30,7 +30,7 @@
     {
       "name": "aro-agent-monitor",
       "description": "A live Copilot canvas for monitoring session agent activity.",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "source": {
         "source": "github",
         "repo": "UtopikPrompt/aro-canvas-for-copilot"
