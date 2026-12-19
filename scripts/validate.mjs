@@ -7,6 +7,7 @@ const semverPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]
 const expectedPlugins = new Map([
   ["aro-agents", "UtopikPrompt/aro-agents-for-copilot"],
   ["aro-skills", "UtopikPrompt/aro-skills-for-copilot"],
+  ["aro-agent-monitor", "UtopikPrompt/aro-canvas-for-copilot"],
 ]);
 
 const pluginNamePattern = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;

@@ -59,17 +59,25 @@ function readArg(name) {
   return index >= 0 ? process.argv[index + 1] : undefined;
 }
 
-async function fetchPluginVersion(name, repository, explicitVersion) {
+export async function fetchPluginVersion(name, repository, explicitVersion) {
+  let expectedTag;
   if (explicitVersion) {
     if (!semverPattern.test(explicitVersion)) throw new Error(`${name} version is not exact SemVer: ${explicitVersion}`);
-    return explicitVersion;
+    expectedTag = `v${explicitVersion}`;
   }
-  const url = `https://api.github.com/repos/UtopikPrompt/${repository}/releases/latest`;
+
+  const releasePath = expectedTag
+    ? `releases/tags/${encodeURIComponent(expectedTag)}`
+    : "releases/latest";
+  const url = `https://api.github.com/repos/UtopikPrompt/${repository}/${releasePath}`;
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Unable to fetch ${url}: ${response.status}`);
   const release = await response.json();
   const tag = release.tag_name ?? "";
-  if (!/^v/.test(tag) || !semverPattern.test(tag.slice(1))) {
+  if (expectedTag && tag !== expectedTag) {
+    throw new Error(`${name} release tag mismatch: expected ${expectedTag}, received ${tag}`);
+  }
+  if (!expectedTag && (!/^v/.test(tag) || !semverPattern.test(tag.slice(1)))) {
     throw new Error(`${name} latest release has an invalid tag: ${tag}`);
   }
   return tag.slice(1);
@@ -126,6 +134,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     "aro-skills-for-copilot",
     process.env.SKILLS_VERSION || readArg("skills-version"),
   );
+  const canvasVersion = await fetchPluginVersion(
+    "aro-agent-monitor",
+    "aro-canvas-for-copilot",
+    process.env.CANVAS_VERSION || readArg("canvas-version"),
+  );
 
   const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
 
@@ -135,12 +148,19 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const derivedCatalogVersion = compareSemver(marketplace.metadata.version, agentsVersion) >= 0
       ? marketplace.metadata.version
       : agentsVersion;
-    marketplace.metadata.version = compareSemver(derivedCatalogVersion, skillsVersion) >= 0
+    const derivedSkillsCatalogVersion = compareSemver(derivedCatalogVersion, skillsVersion) >= 0
       ? derivedCatalogVersion
       : skillsVersion;
+    marketplace.metadata.version = compareSemver(derivedSkillsCatalogVersion, canvasVersion) >= 0
+      ? derivedSkillsCatalogVersion
+      : canvasVersion;
   }
 
-  for (const [name, version] of [["aro-agents", agentsVersion], ["aro-skills", skillsVersion]]) {
+  for (const [name, version] of [
+    ["aro-agents", agentsVersion],
+    ["aro-skills", skillsVersion],
+    ["aro-agent-monitor", canvasVersion],
+  ]) {
     const plugin = marketplace.plugins.find((entry) => entry.name === name);
     if (!plugin) throw new Error(`Marketplace is missing ${name}.`);
     rejectLowerVersion(marketplace, `${name} plugin`, plugin.version, version);
@@ -148,9 +168,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   }
 
   fs.writeFileSync(marketplacePath, `${JSON.stringify(marketplace, null, 2)}\n`);
-  console.log(`Synced marketplace: aro-agents ${agentsVersion}; aro-skills ${skillsVersion}; catalog ${marketplace.metadata.version}.`);
+  console.log(`Synced marketplace: aro-agents ${agentsVersion}; aro-skills ${skillsVersion}; aro-agent-monitor ${canvasVersion}; catalog ${marketplace.metadata.version}.`);
 
-  if (catalogVersion) {
-    await updatePackageVersions(catalogVersion);
-  }
+  await updatePackageVersions(marketplace.metadata.version);
 }

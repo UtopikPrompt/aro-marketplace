@@ -15,6 +15,10 @@ on:
         description: aro-skills plugin SemVer (optional, no v prefix)
         required: false
         type: string
+      canvas_version:
+        description: aro-agent-monitor plugin SemVer (optional, no v prefix)
+        required: false
+        type: string
       branch:
         description: Target branch
         required: false
@@ -48,6 +52,7 @@ jobs:
           CATALOG_INPUT: ${{ inputs.catalog_version }}
           AGENTS_INPUT: ${{ inputs.agents_version }}
           SKILLS_INPUT: ${{ inputs.skills_version }}
+          CANVAS_INPUT: ${{ inputs.canvas_version }}
           BRANCH_INPUT: ${{ inputs.branch }}
         run: |
           if [ -n "$CATALOG_INPUT" ]; then
@@ -69,6 +74,9 @@ jobs:
           fi
           if [ -n "$SKILLS_INPUT" ]; then
             echo "SKILLS_VERSION=${SKILLS_INPUT}" >> $GITHUB_ENV
+          fi
+          if [ -n "$CANVAS_INPUT" ]; then
+            echo "CANVAS_VERSION=${CANVAS_INPUT}" >> $GITHUB_ENV
           fi
           echo "TARGET_BRANCH=${BRANCH_INPUT:-main}" >> $GITHUB_ENV
 

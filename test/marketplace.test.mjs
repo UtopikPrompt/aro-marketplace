@@ -9,6 +9,7 @@ import {
 } from "../scripts/validate.mjs";
 import {
   compareSemver,
+  fetchPluginVersion,
   rejectLowerVersion,
   setCatalogVersion,
 } from "../scripts/sync-marketplace.mjs";
@@ -17,13 +18,14 @@ const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
 const packageManifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const packageLock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
 
-test("catalog contains the two separate native Aro plugins", () => {
+test("catalog contains the three separate native Aro plugins", () => {
   assert.equal(validateMarketplaceFile().length, 0);
   assert.deepEqual(
     marketplace.plugins.map(({ name, source }) => [name, source.repo]),
     [
       ["aro-agents", "UtopikPrompt/aro-agents-for-copilot"],
       ["aro-skills", "UtopikPrompt/aro-skills-for-copilot"],
+      ["aro-agent-monitor", "UtopikPrompt/aro-canvas-for-copilot"],
     ],
   );
 });
@@ -60,6 +62,7 @@ test("catalog plugin versions use exact SemVer", () => {
 test("tooling package versions are consistent", () => {
   assert.equal(packageLock.version, packageManifest.version);
   assert.equal(packageLock.packages[""].version, packageManifest.version);
+  assert.equal(marketplace.metadata.version, packageManifest.version);
 });
 
 test("catalog and plugin versions reject downgrades", () => {
@@ -94,12 +97,38 @@ test("plugin versions are independent from catalog version", () => {
   assert.ok(compareSemver("0.0.7", "0.0.5") > 0);
 });
 
+test("explicit canvas version must exist in the canvas source repository", async () => {
+  const originalFetch = globalThis.fetch;
+  const requestedUrls = [];
+  globalThis.fetch = async (url) => {
+    requestedUrls.push(url);
+    return { ok: false, status: 404 };
+  };
+
+  try {
+    await assert.rejects(
+      fetchPluginVersion(
+        "aro-agent-monitor",
+        "aro-canvas-for-copilot",
+        "9.9.9",
+      ),
+      /Unable to fetch .*\/releases\/tags\/v9\.9\.9: 404/,
+    );
+    assert.deepEqual(requestedUrls, [
+      "https://api.github.com/repos/UtopikPrompt/aro-canvas-for-copilot/releases/tags/v9.9.9",
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("README documents the extension compatibility boundary", () => {
   const readme = fs.readFileSync("README.md", "utf8");
   assert.match(readme, /Aro Management repository is intentionally \*\*not\*\*/);
   assert.match(readme, /separately as an extension/);
+  assert.match(readme, /aro-agent-monitor/);
   assert.match(readme, /references-only catalog/);
-  assert.match(readme, /Behavioral guidance remains in[\s\n]+the source agent and skill repositories/);
+  assert.match(readme, /Behavioral guidance remains in[\s\n]+the source agent, skill, and canvas repositories/);
   assert.doesNotMatch(readme, /Treat unexpected file\/worktree changes/i);
 });
 
@@ -107,6 +136,7 @@ test("release workflow is manually triggered and creates an exact release", () =
   const workflow = fs.readFileSync(".github/workflows/release.yml", "utf8");
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /catalog_version:/);
+  assert.match(workflow, /canvas_version:/);
   assert.match(workflow, /required:\s*false/);
   assert.match(workflow, /Number\(match\[3\]\)\s*\+\s*1/);
   assert.match(workflow, /Create GitHub Release/);
