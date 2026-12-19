@@ -17,6 +17,10 @@ native plugin. Install or enable
 [Aro Management for Copilot](https://github.com/UtopikPrompt/aro-mgmt-for-copilot)
 separately as an extension when management features are needed.
 
+This marketplace is a references-only catalog. Behavioral guidance remains in
+the source agent and skill repositories and is not duplicated in catalog data
+or this README.
+
 ## Add the marketplace
 
 In VS Code, open the Agent Customizations editor, select **Browse**, configure

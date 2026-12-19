@@ -98,6 +98,9 @@ test("README documents the extension compatibility boundary", () => {
   const readme = fs.readFileSync("README.md", "utf8");
   assert.match(readme, /Aro Management repository is intentionally \*\*not\*\*/);
   assert.match(readme, /separately as an extension/);
+  assert.match(readme, /references-only catalog/);
+  assert.match(readme, /Behavioral guidance remains in[\s\n]+the source agent and skill repositories/);
+  assert.doesNotMatch(readme, /Treat unexpected file\/worktree changes/i);
 });
 
 test("release workflow is manually triggered and creates an exact release", () => {
