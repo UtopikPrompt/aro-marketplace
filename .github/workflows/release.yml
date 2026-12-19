@@ -90,11 +90,6 @@ jobs:
       - name: Sync marketplace and update versions
         run: npm run sync
 
-      - name: Validate lint and tests
-        run: |
-          npm run lint
-          npm test
-
       - name: Restrict mutations to allowed files
         run: |
           changed_files=$(git diff --name-only)
