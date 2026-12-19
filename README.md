@@ -10,6 +10,8 @@ the separately installable native plugins in the Aro ecosystem.
   [aro-agents-for-copilot](https://github.com/UtopikPrompt/aro-agents-for-copilot).
 - `aro-skills` — reusable workflow skills from
   [aro-skills-for-copilot](https://github.com/UtopikPrompt/aro-skills-for-copilot).
+- `aro-agent-monitor` — a live session-agent monitoring canvas from
+  [aro-canvas-for-copilot](https://github.com/UtopikPrompt/aro-canvas-for-copilot).
 
 The Aro Management repository is intentionally **not** a marketplace plugin.
 It is a VS Code extension, so Agent Plugin clients must not treat it as a
@@ -18,8 +20,8 @@ native plugin. Install or enable
 separately as an extension when management features are needed.
 
 This marketplace is a references-only catalog. Behavioral guidance remains in
-the source agent and skill repositories and is not duplicated in catalog data
-or this README.
+the source agent, skill, and canvas repositories and is not duplicated in
+catalog data or this README.
 
 ## Add the marketplace
 
