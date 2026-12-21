@@ -19,6 +19,10 @@ native plugin. Install or enable
 [Aro Management for Copilot](https://github.com/UtopikPrompt/aro-mgmt-for-copilot)
 separately as an extension when management features are needed.
 
+The P7 compatibility boundary applies the same separation to the Aro Evolution
+extension. See the [P7 distribution evidence](docs/p7-distribution.md) for the
+native catalog fixture and the rejected extension candidates.
+
 This marketplace is a references-only catalog. Behavioral guidance remains in
 the source agent, skill, and canvas repositories and is not duplicated in
 catalog data or this README.

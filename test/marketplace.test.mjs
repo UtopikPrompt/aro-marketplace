@@ -15,6 +15,12 @@ import {
 } from "../scripts/sync-marketplace.mjs";
 
 const marketplace = JSON.parse(fs.readFileSync(marketplacePath, "utf8"));
+const p7DistributionCompatibility = JSON.parse(
+  fs.readFileSync(
+    "test/fixtures/p7DistributionCompatibility.fixture.json",
+    "utf8",
+  ),
+);
 const packageManifest = JSON.parse(fs.readFileSync("package.json", "utf8"));
 const packageLock = JSON.parse(fs.readFileSync("package-lock.json", "utf8"));
 
@@ -51,6 +57,41 @@ test("catalog does not classify the management extension as a native plugin", ()
       failure.includes("VS Code extension"),
     ),
   );
+});
+
+test("P7 fixture mirrors the native marketplace distribution catalog", () => {
+  assert.equal(p7DistributionCompatibility.phase, "P7");
+  assert.deepEqual(
+    p7DistributionCompatibility.nativePlugins,
+    marketplace.plugins,
+  );
+});
+
+test("P7 rejects management and evolution extension marketplace IDs", () => {
+  const pluginNames = new Set(marketplace.plugins.map(({ name }) => name));
+  const pluginRepositories = new Set(
+    marketplace.plugins.map(({ source }) => source.repo),
+  );
+
+  assert.deepEqual(
+    p7DistributionCompatibility.rejectedExtensionCandidates.map(
+      ({ id }) => id,
+    ),
+    ["aro-mgmt", "aro-evolution"],
+  );
+  for (const candidate of p7DistributionCompatibility.rejectedExtensionCandidates) {
+    assert.equal(pluginNames.has(candidate.id), false);
+    assert.equal(pluginRepositories.has(candidate.repo), false);
+  }
+});
+
+test("P7 native catalog discovery has no install or runtime implications", () => {
+  assert.deepEqual(p7DistributionCompatibility.catalogDiscovery, {
+    meansInstall: false,
+    meansAuthentication: false,
+    meansPromotion: false,
+    meansActivation: false,
+  });
 });
 
 test("catalog plugin versions use exact SemVer", () => {
@@ -130,6 +171,17 @@ test("README documents the extension compatibility boundary", () => {
   assert.match(readme, /references-only catalog/);
   assert.match(readme, /Behavioral guidance remains in[\s\n]+the source agent, skill, and canvas repositories/);
   assert.doesNotMatch(readme, /Treat unexpected file\/worktree changes/i);
+});
+
+test("P7 distribution evidence documents the marketplace boundary", () => {
+  const readme = fs.readFileSync("README.md", "utf8");
+  const evidence = fs.readFileSync("docs/p7-distribution.md", "utf8");
+
+  assert.match(readme, /P7 distribution evidence/);
+  assert.match(evidence, /aro-mgmt/);
+  assert.match(evidence, /aro-evolution/);
+  assert.match(evidence, /install, authentication, promotion, or activation/);
+  assert.match(evidence, /catalog, versions, and workflows remain unchanged/);
 });
 
 test("release workflow is manually triggered and creates an exact release", () => {
